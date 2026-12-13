@@ -901,11 +901,20 @@ function render(){
     return {...s,base,cij,kom,uk:cij==null?null:+(cij*kom).toFixed(2),extras};
   });
   const vrataKom=rows.reduce((a,r)=>a+r.kom,0);
-  const vrataIzn=rows.reduce((a,r)=>a+(r.uk||0)+r.extras.reduce((x,e)=>x+e.uk,0),0);
   const mKom = val("montazaKom")==="" ? vrataKom : Number(val("montazaKom"))||0;
   const dKom = val("dostavaKom")==="" ? vrataKom : Number(val("dostavaKom"))||0;
-  const mI = +((Number(val("montaza"))||0)*mKom).toFixed(2);
-  const dI = +((Number(val("dostava"))||0)*dKom).toFixed(2);
+  let mI = +((Number(val("montaza"))||0)*mKom).toFixed(2);
+  let dI = +((Number(val("dostava"))||0)*dKom).toFixed(2);
+  // Montaža i dostava se ne iskazuju zasebno – raspoređuju se u cijenu vrata
+  const ukljuceno = mI+dI>0;
+  const cijKom = rows.filter(r=>r.cij!=null).reduce((a,r)=>a+r.kom,0);
+  let ukljucenoUCijenu = false;
+  if(ukljuceno && cijKom>0){
+    const poKom = (mI+dI)/cijKom;
+    rows.forEach(r=>{ if(r.cij!=null){ r.cij=+(r.cij+poKom).toFixed(2); r.uk=+(r.cij*r.kom).toFixed(2); } });
+    mI=0; dI=0; ukljucenoUCijenu = true;
+  }
+  const vrataIzn=rows.reduce((a,r)=>a+(r.uk||0)+r.extras.reduce((x,e)=>x+e.uk,0),0);
   const sub=+(vrataIzn+mI+dI).toFixed(2);
   const pravna = document.getElementById("pravna").checked;
   const pdv = pravna ? 0 : +(sub*0.25).toFixed(2);
@@ -971,6 +980,7 @@ function render(){
     <div class="nap">
       <b>NAPOMENE:</b>
       ${pravna?`<div>• PRIJENOS POREZNE OBVEZE prema čl. 75. st. 3 Zakona o PDV-u (NN 73/13).</div>`:""}
+      ${ukljucenoUCijenu?`<div>• Cijene vrata uključuju ${[Number(val("montaza"))>0&&mKom>0?"montažu":"",Number(val("dostava"))>0&&dKom>0?"dostavu":""].filter(Boolean).join(" i ")}.</div>`:""}
       <div>• Kvake nisu uračunate osim ako je navedeno u stavkama.</div>
       ${val("napomena")?`<div>• ${val("napomena")}</div>`:""}
       <div>• Rok isporuke: ${val("isporuka")}. Plaćanje: ${val("placanje")}.</div>
