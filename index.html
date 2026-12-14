@@ -112,7 +112,7 @@
 <div class="app">
   <aside class="panel">
     <h1>PORTON PONUDE</h1>
-    <p class="sub">Cjenik 2026/2027 · verzija 26.11. 13:30</p>
+    <p class="sub">Cjenik 2026/2027 · verzija 14.12. 14:00</p>
 
     <label>Broj ponude</label>
     <div class="row2">
@@ -909,9 +909,14 @@ function render(){
   const ukljuceno = mI+dI>0;
   const cijKom = rows.filter(r=>r.cij!=null).reduce((a,r)=>a+r.kom,0);
   let ukljucenoUCijenu = false;
-  if(ukljuceno && cijKom>0){
-    const poKom = (mI+dI)/cijKom;
-    rows.forEach(r=>{ if(r.cij!=null){ r.cij=+(r.cij+poKom).toFixed(2); r.uk=+(r.cij*r.kom).toFixed(2); } });
+  if(ukljuceno && vrataKom>0){
+    // rasporedi na vrata s cijenom; ako nijedna nemaju cijenu, na sva vrata
+    const naSva = cijKom===0;
+    const poKom = (mI+dI)/(naSva ? vrataKom : cijKom);
+    rows.forEach(r=>{
+      if(r.cij!=null){ r.cij=+(r.cij+poKom).toFixed(2); r.uk=+(r.cij*r.kom).toFixed(2); }
+      else if(naSva){ r.cij=+poKom.toFixed(2); r.uk=+(r.cij*r.kom).toFixed(2); }
+    });
     mI=0; dI=0; ukljucenoUCijenu = true;
   }
   const vrataIzn=rows.reduce((a,r)=>a+(r.uk||0)+r.extras.reduce((x,e)=>x+e.uk,0),0);
